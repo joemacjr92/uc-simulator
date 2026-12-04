@@ -614,13 +614,17 @@ class RemoteInterface(tk.Tk):
         super().__init__()
         self._worker: WorkerThread | None = None
         self.title("Remote Interface")
-        # self.geometry("800x600")
+        # Give the canvas-backed control panel a real viewport before the first
+        # Configure event. Without an initial toplevel size, Tk can map the
+        # canvas at its tiny requested size until the user resizes the window.
+        self.geometry("1100x700")
         self.maxsize(1920, 1080)
         self._row = 0
         self._ui_queue: queue.Queue[Callable[[], None]] = queue.Queue()
         left_panel = ttk.Frame(self, width=340, height=600)
+        left_panel.pack_propagate(False)
         left_panel.pack(side="left", fill="both", padx=10, pady=5, expand=True)
-        self._left_canvas = tk.Canvas(left_panel, highlightthickness=0)
+        self._left_canvas = tk.Canvas(left_panel, width=340, height=600, highlightthickness=0)
         self._scrollregion_update_pending = False
         left_scrollbar = ttk.Scrollbar(left_panel, orient="vertical", command=self._left_canvas.yview)
         self._left_canvas.configure(yscrollcommand=left_scrollbar.set)
@@ -632,6 +636,7 @@ class RemoteInterface(tk.Tk):
         )
         self._left_frame.bind("<Configure>", self._update_left_scrollregion)
         self._left_canvas.bind("<Configure>", self._resize_left_canvas_content)
+        self.after_idle(self._initialize_left_canvas)
         self.bind_all("<MouseWheel>", self._scroll_left_panel)
         self.bind_all("<Button-4>", self._scroll_left_panel)
         self.bind_all("<Button-5>", self._scroll_left_panel)
@@ -786,6 +791,16 @@ class RemoteInterface(tk.Tk):
         self._media_position_task: Future | None = None
         self._browsing_support = False
         self._media_search_support = False
+
+    def _initialize_left_canvas(self) -> None:
+        """Size the embedded frame against the initial, mapped canvas viewport."""
+        if not self._left_canvas.winfo_exists():
+            return
+        self._left_canvas.update_idletasks()
+        width = self._left_canvas.winfo_width()
+        if width > 1:
+            self._left_canvas.itemconfigure(self._left_canvas_window, width=width)
+        self._refresh_left_scrollregion()
 
     def _update_left_scrollregion(self, event: tk.Event | None = None) -> None:
         """Schedule a scroll-region refresh after Tk has completed geometry changes."""
