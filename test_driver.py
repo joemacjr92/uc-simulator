@@ -614,10 +614,8 @@ class RemoteInterface(tk.Tk):
         super().__init__()
         self._worker: WorkerThread | None = None
         self.title("Remote Interface")
-        # Give the canvas-backed control panel a real viewport before the first
-        # Configure event. Without an initial toplevel size, Tk can map the
-        # canvas at its tiny requested size until the user resizes the window.
-        self.geometry("1100x700")
+        # Let Tk calculate the toplevel size from the requested dimensions
+        # of the left and right panels.
         self.maxsize(1920, 1080)
         self._row = 0
         self._ui_queue: queue.Queue[Callable[[], None]] = queue.Queue()
