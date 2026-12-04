@@ -621,6 +621,7 @@ class RemoteInterface(tk.Tk):
         left_panel = ttk.Frame(self, width=340, height=600)
         left_panel.pack(side="left", fill="both", padx=10, pady=5, expand=True)
         self._left_canvas = tk.Canvas(left_panel, highlightthickness=0)
+        self._scrollregion_update_pending = False
         left_scrollbar = ttk.Scrollbar(left_panel, orient="vertical", command=self._left_canvas.yview)
         self._left_canvas.configure(yscrollcommand=left_scrollbar.set)
         left_scrollbar.pack(side="right", fill="y")
@@ -787,8 +788,20 @@ class RemoteInterface(tk.Tk):
         self._media_search_support = False
 
     def _update_left_scrollregion(self, event: tk.Event | None = None) -> None:
-        """Keep the left control panel's scrollable region sized to its contents."""
-        self._left_canvas.configure(scrollregion=self._left_canvas.bbox("all"))
+        """Schedule a scroll-region refresh after Tk has completed geometry changes."""
+        if self._scrollregion_update_pending:
+            return
+        self._scrollregion_update_pending = True
+        self.after_idle(self._refresh_left_scrollregion)
+
+    def _refresh_left_scrollregion(self) -> None:
+        """Refresh the canvas bounds after newly added controls have been laid out."""
+        self._scrollregion_update_pending = False
+        if not self._left_canvas.winfo_exists():
+            return
+        bounds = self._left_canvas.bbox("all")
+        if bounds is not None:
+            self._left_canvas.configure(scrollregion=bounds)
 
     def _resize_left_canvas_content(self, event: tk.Event) -> None:
         """Keep the embedded control frame aligned with the canvas width."""
@@ -903,12 +916,19 @@ class RemoteInterface(tk.Tk):
         self._loop.call_soon_threadsafe(self._loop.stop)
 
     def poll_queue(self):
-        try:
-            while True:
+        processed_action = False
+        while True:
+            try:
                 action = self._ui_queue.get_nowait()
+            except queue.Empty:
+                break
+            try:
                 action()
-        except Exception:  # queue.Empty:
-            pass
+            except Exception:
+                _LOG.exception("Error applying queued UI update")
+            processed_action = True
+        if processed_action:
+            self._update_left_scrollregion()
         self.after(50, self.poll_queue)
 
     def load_image(self, url: str) -> None:
