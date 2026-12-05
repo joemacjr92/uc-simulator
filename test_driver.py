@@ -1293,8 +1293,7 @@ class RemoteInterface(tk.Tk):
         widgets = self._numbers.get(entity_id)
         if widgets is None:
             return
-        # Read the DoubleVar directly so Tk's Scale.get() integer-first
-        # conversion cannot discard a fractional slider value.
+        # Read the DoubleVar directly to retain the slider's full numeric precision.
         widgets["value"].set(str(widgets["slider_value"].get()))
         self.number_command(entity_id, "set_value")
 
