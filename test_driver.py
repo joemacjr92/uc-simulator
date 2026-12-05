@@ -1142,11 +1142,16 @@ class RemoteInterface(tk.Tk):
             display_mode.grid(row=self._row, column=1, sticky="we")
             self._row += 1
 
+            slider_value = tk.DoubleVar(
+                value=number.value if number.value is not None else (number.minimum or 0)
+            )
             slider = tk.Scale(
                 self._left_frame,
                 from_=number.minimum if number.minimum is not None else 0,
                 to=number.maximum if number.maximum is not None else 100,
                 resolution=number.step,
+                digits=15,
+                variable=slider_value,
                 orient=tk.HORIZONTAL,
                 showvalue=True,
                 length=300,
@@ -1212,6 +1217,7 @@ class RemoteInterface(tk.Tk):
                 "increment": increment_button,
                 "display_mode": display_mode,
                 "slider": slider,
+                "slider_value": slider_value,
                 "slider_row": slider_row,
                 "controls_row": controls_row,
             }
@@ -1287,7 +1293,9 @@ class RemoteInterface(tk.Tk):
         widgets = self._numbers.get(entity_id)
         if widgets is None:
             return
-        widgets["value"].set(str(float(widgets["slider"].get())))
+        # Read the DoubleVar directly so Tk's Scale.get() integer-first
+        # conversion cannot discard a fractional slider value.
+        widgets["value"].set(str(widgets["slider_value"].get()))
         self.number_command(entity_id, "set_value")
 
     def _start_number_pending(self, entity_id: str) -> None:
