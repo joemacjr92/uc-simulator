@@ -1150,7 +1150,7 @@ class RemoteInterface(tk.Tk):
                 from_=number.minimum if number.minimum is not None else 0,
                 to=number.maximum if number.maximum is not None else 100,
                 resolution=number.step,
-                digits=15,
+                digits=4,
                 variable=slider_value,
                 orient=tk.HORIZONTAL,
                 showvalue=True,
