@@ -247,6 +247,14 @@ class NumberEntityTests(unittest.TestCase):
             },
         )
 
+    def test_set_value_preserves_quarter_step_precision(self):
+        for value in (2.25, 2.5, 2.75):
+            with self.subTest(value=value):
+                command = build_number_command(
+                    "black-floor-speed", "set_value", value=value, minimum=0.25, maximum=8.0
+                )
+                self.assertEqual(command["params"]["value"], value)
+
     def test_set_value_requires_value_and_respects_limits(self):
         with self.assertRaises(ValueError):
             build_number_command("amp-1_bass", "set_value")
