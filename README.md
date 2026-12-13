@@ -3,8 +3,9 @@
 This project simulates the Unfolded Circle Remote's WebSocket communication with integration drivers. It lets you:
 
 - Launch the integration setup flow and enter configuration values.
-- Inspect entities exposed by configured integrations, including media players, sensors, selects and numbers.
-- Observe real-time media-player, sensor, select and number updates.
+- Inspect entities exposed by configured integrations, including media players, sensors, selects, numbers and Web Views.
+- Observe real-time media-player, sensor, select, number and Web View state updates.
+- Open Web View entity URLs in the desktop browser for rapid page iteration without using the Remote.
 - Select between multiple exposed media players.
 - Send media-player commands and Number commands (set value, increment and decrement).
 - Test Number custom step values and transition durations.
@@ -60,3 +61,11 @@ This project is licensed under the [**Mozilla Public License 2.0**](https://choo
 See the [LICENSE](LICENSE) file for details.
 
 
+
+## Web View entity support
+
+Web View entities follow the UC Web View Integration-API definition. The simulator validates the URL and supported options, displays the entity and its state, and handles updated definitions through `entity_available` and state updates through `entity_change`.
+
+Use **Open URL in browser** to preview the page on the development computer. This deliberately opens the integration-provided URL directly in the desktop browser: it does not send a command to the integration driver. The desktop browser preview does not emulate the Remote's embedded browser, Web View authentication/cookies, physical-button handling, or `window.deviceHost` device-state API. Use a Remote check for final browser compatibility.
+
+The simulator never displays or logs Web View passwords, bearer tokens, header values or cookie values. Supported Web View options are validated before an entity is displayed.
