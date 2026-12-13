@@ -69,3 +69,6 @@ Web View entities follow the UC Web View Integration-API definition. The simulat
 Use **Open URL in browser** to preview the page on the development computer. This deliberately opens the integration-provided URL directly in the desktop browser: it does not send a command to the integration driver. The desktop browser preview does not emulate the Remote's embedded browser, Web View authentication/cookies, physical-button handling, or `window.deviceHost` device-state API. Use a Remote check for final browser compatibility.
 
 The simulator never displays or logs Web View passwords, bearer tokens, header values or cookie values. Supported Web View options are validated before an entity is displayed.
+
+For pages that use the Web View `device_api` option, Unfolded Circle also publishes a separate [Device API simulator](https://github.com/unfoldedcircle/core-api/tree/main/tools/device-api-simulator). It provides the `window.deviceHost`, battery, display and standby APIs in a desktop browser. It requires Node.js 18 or newer and can be run with `npm install` followed by `npm run dev` in that tool's directory. The simulator's browser preview does not currently bundle or launch this separate tool automatically.
+
