@@ -22,6 +22,7 @@ import sys
 import threading
 import time
 import tkinter as tk
+import webbrowser
 from asyncio import AbstractEventLoop, Future, Queue, Task
 from contextlib import suppress
 from dataclasses import dataclass
@@ -33,6 +34,7 @@ from typing import Any, Callable
 import aiohttp
 
 from number_entity import NumberEntity, build_number_command
+from webview_entity import WebViewEntity
 
 sys.path.insert(1, "src")
 import requests
@@ -775,6 +777,8 @@ class RemoteInterface(tk.Tk):
         self._sensors: dict[str, ttk.Label] = {}
         self._selectors: dict[str, ttk.Combobox] = {}
         self._numbers: dict[str, dict[str, Any]] = {}
+        self._webviews: dict[str, WebViewEntity] = {}
+        self._webview_widgets: dict[str, dict[str, ttk.Widget]] = {}
         self._info_label = ttk.Label(self._left_frame, text="")
         self._info_label.grid(row=self._row, column=0, columnspan=3)
         self._row += 1
@@ -1262,6 +1266,58 @@ class RemoteInterface(tk.Tk):
         if pending_confirmed or widgets["entry"].focus_get() is not widgets["entry"]:
             widgets["value"].set(number.format_value() if number.value is not None else "")
         self._apply_number_display_mode(entity_id, number)
+        self.update()
+
+    def set_webview(self, entity_id: str, webview: WebViewEntity) -> None:
+        """Create or refresh a Web View card in the simulator's entity panel."""
+        widgets = self._webview_widgets.get(entity_id)
+        if widgets is None:
+            name_label = ttk.Label(self._left_frame, text="", justify="left", anchor="w")
+            name_label.grid(row=self._row, column=0, columnspan=3, sticky="we")
+            self._row += 1
+            state_label = ttk.Label(self._left_frame, text="", justify="left", anchor="w")
+            state_label.grid(row=self._row, column=0, columnspan=3, sticky="we")
+            self._row += 1
+            url_label = ttk.Label(self._left_frame, text="", justify="left", anchor="w", wraplength=300)
+            url_label.grid(row=self._row, column=0, columnspan=3, sticky="we")
+            self._row += 1
+            preview_button = ttk.Button(
+                self._left_frame,
+                text="Open URL in browser",
+                command=lambda eid=entity_id: self.open_webview_preview(eid),
+            )
+            preview_button.grid(row=self._row, column=0, columnspan=3, sticky="we")
+            self._row += 1
+            details_label = ttk.Label(self._left_frame, text="", justify="left", anchor="w", wraplength=320)
+            details_label.grid(row=self._row, column=0, columnspan=3, sticky="we")
+            self._row += 1
+            widgets = {
+                "name": name_label, "state": state_label, "url": url_label,
+                "preview": preview_button, "details": details_label,
+            }
+            self._webview_widgets[entity_id] = widgets
+
+        widgets["name"].configure(text=f"Web View: {webview.name}")
+        widgets["state"].configure(text=f"State: {webview.state}")
+        widgets["url"].configure(text=webview.url)
+        widgets["details"].configure(text=webview.display_details)
+        widgets["preview"].configure(state="normal" if webview.state != "UNAVAILABLE" else "disabled")
+        self.update()
+
+    def open_webview_preview(self, entity_id: str) -> None:
+        """Open the supplied page in the user's desktop browser, not through the driver."""
+        webview = self._worker._webviews.get(entity_id) if self._worker else None
+        if webview is None:
+            return
+        try:
+            webbrowser.open_new_tab(webview.url)
+            self._info_label["text"] = (
+                "Opened URL in desktop browser. Remote-specific authentication, cookies and device APIs "
+                "are not emulated."
+            )
+        except Exception as ex:
+            self._info_label["text"] = f"Could not open Web View URL: {ex}"
+            _LOG.exception("Web View preview error")
         self.update()
 
     def number_display_mode_changed(self, event: Any, entity_id: str) -> None:
@@ -2115,6 +2171,14 @@ class WorkerThread(threading.Thread):
             )
             return
 
+        if updated_data.get("entity_type", "") == "webview" and entity_id in self._webviews:
+            webview = self._webviews[entity_id]
+            webview.update_attributes(attributes)
+            self._interface._ui_queue.put(
+                lambda eid=entity_id, current=webview: self._interface.set_webview(eid, current)
+            )
+            return
+
         if updated_data.get("entity_type", "") != "media_player":
             return
         # Find selected media entity and update only this one
@@ -2172,7 +2236,39 @@ class WorkerThread(threading.Thread):
     async def entity_available(self, msg: dict[str, Any]) -> None:
         """Handle a new or updated entity definition from the integration driver."""
         entity = msg.get("msg_data") or {}
-        if entity.get("entity_type") != "number" or not entity.get("entity_id"):
+        entity_type = entity.get("entity_type")
+        if not entity.get("entity_id"):
+            return
+
+        if entity_type == "webview":
+            entity_id = entity["entity_id"]
+            try:
+                webview = self._webviews.get(entity_id)
+                if webview is None:
+                    webview = WebViewEntity.from_definition(entity)
+                    self._webviews[entity_id] = webview
+                    self._entities.append(entity)
+                    if entity_id not in self._entity_ids:
+                        self._entity_ids.append(entity_id)
+                    self._interface._ui_queue.put(
+                        lambda eid=entity_id, current=webview: self._interface.set_webview(eid, current)
+                    )
+                    if self._ws is not None:
+                        await self._ws.subscribe_entities(self._entity_ids)
+                else:
+                    webview.update_definition(entity)
+                    for index, existing in enumerate(self._entities):
+                        if existing.get("entity_id") == entity_id:
+                            self._entities[index] = entity
+                            break
+                    self._interface._ui_queue.put(
+                        lambda eid=entity_id, current=webview: self._interface.set_webview(eid, current)
+                    )
+            except ValueError as ex:
+                _LOG.warning("Ignoring invalid Web View entity %s: %s", entity_id, ex)
+            return
+
+        if entity_type != "number":
             return
         entity_id = entity["entity_id"]
         number = self._numbers.get(entity_id)
@@ -2272,6 +2368,16 @@ class WorkerThread(threading.Thread):
                     self._interface._ui_queue.put(
                         lambda eid=entity_id, current=number: self._interface.set_number(eid, current)
                     )
+
+                if entity.get("entity_type", "") == "webview":
+                    try:
+                        self._webviews[entity_id] = WebViewEntity.from_definition(entity)
+                        webview = self._webviews[entity_id]
+                        self._interface._ui_queue.put(
+                            lambda eid=entity_id, current=webview: self._interface.set_webview(eid, current)
+                        )
+                    except ValueError as ex:
+                        _LOG.warning("Ignoring invalid Web View entity %s: %s", entity_id, ex)
 
             data = await self._ws.subscribe_entities(self._entity_ids)
             _LOG.debug("Subscribed entities : %s", data)
