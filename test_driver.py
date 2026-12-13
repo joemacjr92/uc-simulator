@@ -2294,6 +2294,18 @@ class WorkerThread(threading.Thread):
             lambda eid=entity_id, current=number: self._interface.set_number(eid, current)
         )
 
+    async def entity_removed(self, msg: dict[str, Any]) -> None:
+        """Mark a removed Web View unavailable without deleting its configured entity."""
+        msg_data = msg.get("msg_data") or {}
+        entity_id = msg_data.get("entity_id")
+        webview = self._webviews.get(entity_id)
+        if webview is None:
+            return
+        webview.update_attributes({"state": "UNAVAILABLE"})
+        self._interface._ui_queue.put(
+            lambda eid=entity_id, current=webview: self._interface.set_webview(eid, current)
+        )
+
     async def driver_setup_changed(self, msg: dict[str, Any]) -> None:
         _LOG.debug("Driver setup changed : %s", msg)
         print_json(json=json.dumps(msg))
@@ -2333,6 +2345,7 @@ class WorkerThread(threading.Thread):
             self._ws = RemoteWebsocket(self._loop)
             self._ws.subscribe_events("entity_change", self.entity_changed)
             self._ws.subscribe_events("entity_available", self.entity_available)
+            self._ws.subscribe_events("entity_removed", self.entity_removed)
             self._ws.subscribe_events("driver_setup_change", self.driver_setup_changed)
             await self._ws.websocket_connect()
             await asyncio.sleep(1)
