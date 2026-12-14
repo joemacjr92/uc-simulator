@@ -1282,7 +1282,7 @@ class RemoteInterface(tk.Tk):
             self._row += 1
             preview_button = ttk.Button(
                 self._left_frame,
-                text="Open URL in browser",
+                text="Open Web View",
                 command=lambda eid=entity_id: self.open_webview_preview(eid),
             )
             preview_button.grid(row=self._row, column=0, columnspan=3, sticky="we")
