@@ -2297,7 +2297,8 @@ class WorkerThread(threading.Thread):
         if entity_type == "button" and entity.get("entity_id"):
             entity_id = entity["entity_id"]
             button = self._buttons.get(entity_id)
-            if button is None:
+            is_new = button is None
+            if is_new:
                 button = ButtonEntity.from_definition(entity)
                 self._buttons[entity_id] = button
                 self._entities.append(entity)
@@ -2312,7 +2313,7 @@ class WorkerThread(threading.Thread):
             self._interface._ui_queue.put(
                 lambda eid=entity_id, current=button: self._interface.set_button(eid, current)
             )
-            if self._ws is not None and entity_id not in self._entity_ids[:-1]:
+            if is_new and self._ws is not None:
                 await self._ws.subscribe_entities(self._entity_ids)
             return
 
