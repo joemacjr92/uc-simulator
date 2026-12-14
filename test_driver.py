@@ -777,7 +777,6 @@ class RemoteInterface(tk.Tk):
         self._sensors: dict[str, ttk.Label] = {}
         self._selectors: dict[str, ttk.Combobox] = {}
         self._numbers: dict[str, dict[str, Any]] = {}
-        self._webviews: dict[str, WebViewEntity] = {}
         self._webview_widgets: dict[str, dict[str, ttk.Widget]] = {}
         self._info_label = ttk.Label(self._left_frame, text="")
         self._info_label.grid(row=self._row, column=0, columnspan=3)
@@ -2022,6 +2021,7 @@ class WorkerThread(threading.Thread):
         self._sensors: dict[str, dict[str, Any]] = {}
         self._selectors: dict[str, Selector] = {}
         self._numbers: dict[str, NumberEntity] = {}
+        self._webviews: dict[str, WebViewEntity] = {}
         self._entities: list[dict[str, Any]] = []
         self._attributes: dict[str, dict[str, Any]] = {}
         # self.start()
