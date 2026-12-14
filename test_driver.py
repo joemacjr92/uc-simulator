@@ -615,6 +615,7 @@ class RemoteInterface(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self._worker: WorkerThread | None = None
+        self._webview_preview_processes: dict[str, subprocess.Popen] = {}
         self.title("Remote Interface")
         # Let Tk calculate the toplevel size from the requested dimensions
         # of the left and right panels.
@@ -927,6 +928,12 @@ class RemoteInterface(tk.Tk):
             _LOG.exception("Send command error %s", ex)
 
     def on_close(self):
+        # Stop child browser processes so previews do not outlive the simulator.
+        for process in self._webview_preview_processes.values():
+            if process.poll() is None:
+                with suppress(Exception):
+                    process.terminate()
+        self._webview_preview_processes.clear()
         self._events.emit(Events.EXITING)
         self.destroy()
         self._loop.call_soon_threadsafe(self._loop.stop)
@@ -1310,9 +1317,7 @@ class RemoteInterface(tk.Tk):
             return
 
         # Keep one preview process per entity. A closed preview can be reopened.
-        previews = getattr(self, "_webview_preview_processes", None)
-        if previews is None:
-            previews = self._webview_preview_processes = {}
+        previews = self._webview_preview_processes
         existing = previews.get(entity_id)
         if existing is not None and existing.poll() is None:
             self._info_label["text"] = f"Web View preview is already open: {webview.name}"
