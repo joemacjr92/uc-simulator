@@ -1327,19 +1327,24 @@ class RemoteInterface(tk.Tk):
         helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webview_preview.py")
         try:
             creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
-            previews[entity_id] = subprocess.Popen(
-                [
-                    sys.executable,
-                    helper,
-                    webview.url,
-                    webview.name,
-                    "480",
-                    "800",
-                    str(webview.zoom),
-                ],
+            process = subprocess.Popen(
+                [sys.executable, helper, "480", "800"],
                 cwd=os.path.dirname(os.path.abspath(__file__)),
+                stdin=subprocess.PIPE,
+                text=True,
                 creationflags=creationflags,
             )
+            try:
+                # Send the URL over stdin rather than exposing query parameters in
+                # the child process command line.
+                process.stdin.write(
+                    json.dumps({"url": webview.url, "title": webview.name, "zoom": webview.zoom})
+                )
+                process.stdin.close()
+            except Exception:
+                process.terminate()
+                raise
+            previews[entity_id] = process
             self._info_label["text"] = (
                 f"Opened embedded Web View preview ({480} × {800}). "
                 "Remote device APIs and Remote-specific authentication are not emulated."
