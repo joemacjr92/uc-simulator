@@ -49,7 +49,9 @@ class SwitchEntity:
 
         name = _localized_name(definition.get("name")) or entity_id
         device_class = definition.get("device_class")
-        if device_class is not None and device_class not in _DEVICE_CLASSES:
+        if device_class is not None and (
+            not isinstance(device_class, str) or device_class not in _DEVICE_CLASSES
+        ):
             raise ValueError(f"Unsupported switch device class: {device_class}")
 
         features = definition.get("features", [])
@@ -108,7 +110,7 @@ def build_switch_command(entity_id: str, cmd_id: str, *, supports_toggle: bool =
     """Build a validated entity_command payload for a UC switch."""
     if not isinstance(entity_id, str) or not entity_id.strip():
         raise ValueError("Switch command requires a non-empty entity_id")
-    if cmd_id not in {"on", "off", "toggle"}:
+    if not isinstance(cmd_id, str) or cmd_id not in {"on", "off", "toggle"}:
         raise ValueError(f"Unsupported switch command: {cmd_id}")
     if cmd_id == "toggle" and not supports_toggle:
         raise ValueError("This switch does not advertise the toggle feature")
