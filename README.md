@@ -3,15 +3,15 @@
 This project simulates the Unfolded Circle Remote's WebSocket communication with integration drivers. It lets you:
 
 - Launch the integration setup flow and enter configuration values.
-- Inspect entities exposed by configured integrations, including media players, sensors, selects, switches and numbers.
-- Observe real-time media-player, sensor, select, switch and number updates.
-- Send Switch commands (on, off and advertised toggle).
+- Inspect entities exposed by configured integrations, including media players, buttons, sensors, selects, switches and numbers.
+- Observe real-time media-player, button, sensor, select, switch and number updates.
+- Send Button commands (push) and Switch commands (on, off and advertised toggle).
 - Select between multiple exposed media players.
 - Send media-player commands and Number commands (set value, increment and decrement).
 - Test Number custom step values and transition durations.
 - Browse and search media with pagination.
 
-Switch entity support follows the UC Switch specification, including:
+Button entity support follows the UC Button specification, including stateless `push` commands, initial discovery, dynamic availability, and common availability states.\n\nSwitch entity support follows the UC Switch specification, including:
 
 - The default `on_off` feature and optional `toggle` feature.
 - Readable and write-only switches, supported device classes and common unavailable/unknown states.
