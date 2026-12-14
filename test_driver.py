@@ -32,6 +32,7 @@ from typing import Any, Callable
 
 import aiohttp
 
+from button_entity import ButtonEntity, build_button_command
 from number_entity import NumberEntity, build_number_command
 from switch_entity import SwitchEntity, build_switch_command
 
@@ -775,6 +776,7 @@ class RemoteInterface(tk.Tk):
         self._row += 1
         self._sensors: dict[str, ttk.Label] = {}
         self._selectors: dict[str, ttk.Combobox] = {}
+        self._buttons: dict[str, dict[str, Any]] = {}
         self._numbers: dict[str, dict[str, Any]] = {}
         self._switches: dict[str, dict[str, Any]] = {}
         self._info_label = ttk.Label(self._left_frame, text="")
@@ -1113,6 +1115,44 @@ class RemoteInterface(tk.Tk):
         combo["values"] = selector.options
         combo.set(selector.current_option)
         self.update()
+
+    def set_button(self, entity_id: str, button: ButtonEntity) -> None:
+        """Create or refresh the simulator controls for a stateless button entity."""
+        widgets = self._buttons.get(entity_id)
+        if widgets is None:
+            name_label = ttk.Label(self._left_frame, text=button.name, justify="left", anchor="w")
+            name_label.grid(row=self._row, column=0, sticky="we")
+            state_label = ttk.Label(self._left_frame, text=button.state, justify="left", anchor="w")
+            state_label.grid(row=self._row, column=1, sticky="we")
+            push_button = ttk.Button(
+                self._left_frame, text="Push", command=lambda eid=entity_id: self.button_command(eid)
+            )
+            push_button.grid(row=self._row, column=2, columnspan=2, sticky="we")
+            self._row += 1
+            widgets = {"name": name_label, "state": state_label, "push": push_button}
+            self._buttons[entity_id] = widgets
+
+        widgets["name"].configure(text=button.name)
+        widgets["state"].configure(text=button.state)
+        widgets["push"].configure(state="disabled" if button.state == "UNAVAILABLE" else "normal")
+        self.update()
+
+    def button_command(self, entity_id: str) -> None:
+        """Send the push command for a button entity."""
+        if self._worker is None:
+            _LOG.error("Button command requested without a worker")
+            return
+        if entity_id not in self._worker._buttons:
+            _LOG.error("Button entity %s is not available", entity_id)
+            return
+        try:
+            command = build_button_command(entity_id)
+            asyncio.run_coroutine_threadsafe(self.send_command(command), self._worker._loop)
+        except ValueError as ex:
+            self._info_label["text"] = str(ex)
+            self.update()
+        except Exception as ex:
+            _LOG.exception("Button command error %s", ex)
 
     def set_switch(self, entity_id: str, switch: SwitchEntity) -> None:
         """Create or refresh the simulator controls for a switch entity."""
@@ -2028,6 +2068,7 @@ class WorkerThread(threading.Thread):
         self._entity_ids: list[str] = []
         self._sensors: dict[str, dict[str, Any]] = {}
         self._selectors: dict[str, Selector] = {}
+        self._buttons: dict[str, ButtonEntity] = {}
         self._numbers: dict[str, NumberEntity] = {}
         self._switches: dict[str, SwitchEntity] = {}
         self._entities: list[dict[str, Any]] = []
@@ -2168,6 +2209,14 @@ class WorkerThread(threading.Thread):
             )
             return
 
+        if updated_data.get("entity_type", "") == "button" and entity_id in self._buttons:
+            button = self._buttons[entity_id]
+            button.update_attributes(attributes)
+            self._interface._ui_queue.put(
+                lambda eid=entity_id, current=button: self._interface.set_button(eid, current)
+            )
+            return
+
         if updated_data.get("entity_type", "") == "number" and entity_id in self._numbers:
             number = self._numbers[entity_id]
             number.update_attributes(attributes)
@@ -2245,6 +2294,28 @@ class WorkerThread(threading.Thread):
         """Handle a new or updated entity definition from the integration driver."""
         entity = msg.get("msg_data") or {}
         entity_type = entity.get("entity_type")
+        if entity_type == "button" and entity.get("entity_id"):
+            entity_id = entity["entity_id"]
+            button = self._buttons.get(entity_id)
+            if button is None:
+                button = ButtonEntity.from_definition(entity)
+                self._buttons[entity_id] = button
+                self._entities.append(entity)
+                if entity_id not in self._entity_ids:
+                    self._entity_ids.append(entity_id)
+            else:
+                button.update_definition(entity)
+                for index, existing in enumerate(self._entities):
+                    if existing.get("entity_id") == entity_id:
+                        self._entities[index] = entity
+                        break
+            self._interface._ui_queue.put(
+                lambda eid=entity_id, current=button: self._interface.set_button(eid, current)
+            )
+            if self._ws is not None and entity_id not in self._entity_ids[:-1]:
+                await self._ws.subscribe_entities(self._entity_ids)
+            return
+
         if entity_type == "switch" and entity.get("entity_id"):
             entity_id = entity["entity_id"]
             switch = self._switches.get(entity_id)
@@ -2360,6 +2431,13 @@ class WorkerThread(threading.Thread):
                         name=get_locale(entity["name"]) if get_locale(entity["name"]) else entity_id,
                         current_option="",
                         options=[],
+                    )
+
+                if entity.get("entity_type", "") == "button":
+                    self._buttons[entity_id] = ButtonEntity.from_definition(entity)
+                    button = self._buttons[entity_id]
+                    self._interface._ui_queue.put(
+                        lambda eid=entity_id, current=button: self._interface.set_button(eid, current)
                     )
 
                 if entity.get("entity_type", "") == "switch":
