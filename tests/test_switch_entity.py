@@ -52,6 +52,7 @@ class SwitchEntityTests(unittest.TestCase):
             self.definition | {"entity_id": ""},
             self.definition | {"entity_type": "light"},
             self.definition | {"device_class": "unknown"},
+            self.definition | {"device_class": []},
             self.definition | {"features": "toggle"},
             self.definition | {"features": ["dim"]},
             self.definition | {"options": []},
@@ -114,6 +115,8 @@ class SwitchEntityTests(unittest.TestCase):
             ("", "on", False),
             ("outlet-1", "turn_on", False),
             ("outlet-1", "toggle", False),
+            ("outlet-1", None, False),
+            ("outlet-1", [], False),
         ):
             with self.subTest(entity_id=entity_id, command=command):
                 with self.assertRaises(ValueError):
