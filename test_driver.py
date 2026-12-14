@@ -33,6 +33,7 @@ from typing import Any, Callable
 import aiohttp
 
 from number_entity import NumberEntity, build_number_command
+from switch_entity import SwitchEntity, build_switch_command
 
 sys.path.insert(1, "src")
 import requests
@@ -775,6 +776,7 @@ class RemoteInterface(tk.Tk):
         self._sensors: dict[str, ttk.Label] = {}
         self._selectors: dict[str, ttk.Combobox] = {}
         self._numbers: dict[str, dict[str, Any]] = {}
+        self._switches: dict[str, dict[str, Any]] = {}
         self._info_label = ttk.Label(self._left_frame, text="")
         self._info_label.grid(row=self._row, column=0, columnspan=3)
         self._row += 1
@@ -1111,6 +1113,67 @@ class RemoteInterface(tk.Tk):
         combo["values"] = selector.options
         combo.set(selector.current_option)
         self.update()
+
+    def set_switch(self, entity_id: str, switch: SwitchEntity) -> None:
+        """Create or refresh the simulator controls for a switch entity."""
+        widgets = self._switches.get(entity_id)
+        if widgets is None:
+            name_label = ttk.Label(self._left_frame, text=switch.name, justify="left", anchor="w")
+            name_label.grid(row=self._row, column=0, sticky="we")
+            state_label = ttk.Label(self._left_frame, text=switch.state, justify="left", anchor="w")
+            state_label.grid(row=self._row, column=1, sticky="we")
+            on_button = ttk.Button(
+                self._left_frame, text="On", command=lambda eid=entity_id: self.switch_command(eid, "on")
+            )
+            on_button.grid(row=self._row, column=2, sticky="we")
+            off_button = ttk.Button(
+                self._left_frame, text="Off", command=lambda eid=entity_id: self.switch_command(eid, "off")
+            )
+            off_button.grid(row=self._row, column=3, sticky="we")
+            self._row += 1
+            toggle_button = ttk.Button(
+                self._left_frame, text="Toggle", command=lambda eid=entity_id: self.switch_command(eid, "toggle")
+            )
+            toggle_button.grid(row=self._row, column=2, columnspan=2, sticky="we")
+            metadata_label = ttk.Label(self._left_frame, text="", justify="left", anchor="w")
+            metadata_label.grid(row=self._row, column=0, columnspan=2, sticky="w")
+            self._row += 1
+            widgets = {
+                "name": name_label,
+                "state": state_label,
+                "on": on_button,
+                "off": off_button,
+                "toggle": toggle_button,
+                "metadata": metadata_label,
+            }
+            self._switches[entity_id] = widgets
+
+        widgets["name"].configure(text=switch.name)
+        widgets["state"].configure(text=switch.state if switch.readable else "Write-only")
+        widgets["metadata"].configure(
+            text=f"Class: {switch.device_class or 'generic'} | Features: {', '.join(switch.features)} "
+            f"| Readable: {switch.readable}"
+        )
+        widgets["toggle"].configure(state="normal" if switch.supports_toggle else "disabled")
+        self.update()
+
+    def switch_command(self, entity_id: str, cmd_id: str) -> None:
+        """Send an on, off or supported toggle command from the simulator UI."""
+        if self._worker is None:
+            _LOG.error("Switch command requested without a worker")
+            return
+        switch = self._worker._switches.get(entity_id)
+        if switch is None:
+            _LOG.error("Switch entity %s is not available", entity_id)
+            return
+        try:
+            command = build_switch_command(entity_id, cmd_id, supports_toggle=switch.supports_toggle)
+            asyncio.run_coroutine_threadsafe(self.send_command(command), self._worker._loop)
+        except ValueError as ex:
+            self._info_label["text"] = str(ex)
+            self.update()
+        except Exception as ex:
+            _LOG.exception("Switch command error %s", ex)
 
     def set_number(
         self, entity_id: str, number: NumberEntity, *, value_confirmed: bool = False
@@ -1966,6 +2029,7 @@ class WorkerThread(threading.Thread):
         self._sensors: dict[str, dict[str, Any]] = {}
         self._selectors: dict[str, Selector] = {}
         self._numbers: dict[str, NumberEntity] = {}
+        self._switches: dict[str, SwitchEntity] = {}
         self._entities: list[dict[str, Any]] = []
         self._attributes: dict[str, dict[str, Any]] = {}
         # self.start()
@@ -2115,6 +2179,14 @@ class WorkerThread(threading.Thread):
             )
             return
 
+        if updated_data.get("entity_type", "") == "switch" and entity_id in self._switches:
+            switch = self._switches[entity_id]
+            switch.update_attributes(attributes)
+            self._interface._ui_queue.put(
+                lambda eid=entity_id, current=switch: self._interface.set_switch(eid, current)
+            )
+            return
+
         if updated_data.get("entity_type", "") != "media_player":
             return
         # Find selected media entity and update only this one
@@ -2172,7 +2244,31 @@ class WorkerThread(threading.Thread):
     async def entity_available(self, msg: dict[str, Any]) -> None:
         """Handle a new or updated entity definition from the integration driver."""
         entity = msg.get("msg_data") or {}
-        if entity.get("entity_type") != "number" or not entity.get("entity_id"):
+        entity_type = entity.get("entity_type")
+        if entity_type == "switch" and entity.get("entity_id"):
+            entity_id = entity["entity_id"]
+            switch = self._switches.get(entity_id)
+            is_new = switch is None
+            if is_new:
+                switch = SwitchEntity.from_definition(entity)
+                self._switches[entity_id] = switch
+                self._entities.append(entity)
+                if entity_id not in self._entity_ids:
+                    self._entity_ids.append(entity_id)
+            else:
+                switch.update_definition(entity)
+                for index, existing in enumerate(self._entities):
+                    if existing.get("entity_id") == entity_id:
+                        self._entities[index] = entity
+                        break
+            self._interface._ui_queue.put(
+                lambda eid=entity_id, current=switch: self._interface.set_switch(eid, current)
+            )
+            if is_new and self._ws is not None:
+                await self._ws.subscribe_entities(self._entity_ids)
+            return
+
+        if entity_type != "number" or not entity.get("entity_id"):
             return
         entity_id = entity["entity_id"]
         number = self._numbers.get(entity_id)
@@ -2264,6 +2360,13 @@ class WorkerThread(threading.Thread):
                         name=get_locale(entity["name"]) if get_locale(entity["name"]) else entity_id,
                         current_option="",
                         options=[],
+                    )
+
+                if entity.get("entity_type", "") == "switch":
+                    self._switches[entity_id] = SwitchEntity.from_definition(entity)
+                    switch = self._switches[entity_id]
+                    self._interface._ui_queue.put(
+                        lambda eid=entity_id, current=switch: self._interface.set_switch(eid, current)
                     )
 
                 if entity.get("entity_type", "") == "number":
