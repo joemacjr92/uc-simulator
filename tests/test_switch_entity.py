@@ -26,18 +26,14 @@ class SwitchEntityTests(unittest.TestCase):
         self.assertEqual(entity.state, "UNKNOWN")
 
     def test_defaults_and_localized_name_fallback(self):
-        entity = SwitchEntity.from_definition(
-            {"entity_id": "switch-2", "name": {"fr": "Interrupteur"}}
-        )
+        entity = SwitchEntity.from_definition({"entity_id": "switch-2", "name": {"fr": "Interrupteur"}})
         self.assertEqual(entity.name, "Interrupteur")
         self.assertEqual(entity.features, ("on_off",))
         self.assertFalse(entity.supports_toggle)
 
     def test_readable_option_must_be_boolean(self):
         with self.assertRaises(ValueError):
-            SwitchEntity.from_definition(
-                self.definition | {"options": {"readable": "false"}}
-            )
+            SwitchEntity.from_definition(self.definition | {"options": {"readable": "false"}})
 
     def test_write_only_switch(self):
         entity = SwitchEntity.from_definition(
