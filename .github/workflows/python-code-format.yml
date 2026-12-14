@@ -14,6 +14,7 @@ on:
     branches: [main]
     paths:
       - 'test_driver.py'
+      - 'webview_preview.py'
       - 'number_entity.py'
       - 'webview_entity.py'
       - 'tests/**'
