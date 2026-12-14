@@ -6,17 +6,24 @@ which must not share the simulator's Tkinter event loop.
 
 from __future__ import annotations
 
+import json
 import sys
 import tkinter as tk
 from tkinter import messagebox
 
 
 def main() -> int:
-    if len(sys.argv) < 5:
+    if len(sys.argv) < 3:
         return 2
 
-    url, title, width, height = sys.argv[1:5]
-    zoom = int(sys.argv[5]) if len(sys.argv) > 5 else 100
+    width, height = sys.argv[1:3]
+    try:
+        config = json.load(sys.stdin)
+        url = config["url"]
+        title = config.get("title") or "UC Web View"
+        zoom = int(config.get("zoom", 100))
+    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as ex:
+        return 2
 
     try:
         import webview
@@ -34,7 +41,7 @@ def main() -> int:
         return 1
 
     window = webview.create_window(
-        title or "UC Web View",
+        title,
         url,
         width=int(width),
         height=int(height),
@@ -43,13 +50,8 @@ def main() -> int:
     )
 
     def apply_zoom() -> None:
-        # Keep zoom application in the browser process and avoid passing any
-        # authentication material through command-line arguments.
         if zoom != 100:
-            window.evaluate_js(
-                "document.documentElement.style.zoom = "
-                + repr(f"{zoom}%")
-            )
+            window.evaluate_js("document.documentElement.style.zoom = " + repr(f"{zoom}%"))
 
     webview.start(apply_zoom)
     return 0
