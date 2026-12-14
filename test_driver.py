@@ -18,11 +18,11 @@ import math
 import os
 import queue
 import socket
+import subprocess
 import sys
 import threading
 import time
 import tkinter as tk
-import webbrowser
 from asyncio import AbstractEventLoop, Future, Queue, Task
 from contextlib import suppress
 from dataclasses import dataclass
@@ -1304,18 +1304,43 @@ class RemoteInterface(tk.Tk):
         self.update()
 
     def open_webview_preview(self, entity_id: str) -> None:
-        """Open the supplied page in the user's desktop browser, not through the driver."""
+        """Open the Web View in a Remote-sized embedded browser window."""
         webview = self._worker._webviews.get(entity_id) if self._worker else None
         if webview is None:
             return
+
+        # Keep one preview process per entity. A closed preview can be reopened.
+        previews = getattr(self, "_webview_preview_processes", None)
+        if previews is None:
+            previews = self._webview_preview_processes = {}
+        existing = previews.get(entity_id)
+        if existing is not None and existing.poll() is None:
+            self._info_label["text"] = f"Web View preview is already open: {webview.name}"
+            self.update()
+            return
+
+        helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webview_preview.py")
         try:
-            webbrowser.open_new_tab(webview.url)
+            creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
+            previews[entity_id] = subprocess.Popen(
+                [
+                    sys.executable,
+                    helper,
+                    webview.url,
+                    webview.name,
+                    "480",
+                    "800",
+                    str(webview.zoom),
+                ],
+                cwd=os.path.dirname(os.path.abspath(__file__)),
+                creationflags=creationflags,
+            )
             self._info_label["text"] = (
-                "Opened URL in desktop browser. Remote-specific authentication, cookies and device APIs "
-                "are not emulated."
+                f"Opened embedded Web View preview ({480} × {800}). "
+                "Remote device APIs and Remote-specific authentication are not emulated."
             )
         except Exception as ex:
-            self._info_label["text"] = f"Could not open Web View URL: {ex}"
+            self._info_label["text"] = f"Could not open Web View preview: {ex}"
             _LOG.exception("Web View preview error")
         self.update()
 
