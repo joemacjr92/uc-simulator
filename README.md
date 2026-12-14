@@ -5,7 +5,7 @@ This project simulates the Unfolded Circle Remote's WebSocket communication with
 - Launch the integration setup flow and enter configuration values.
 - Inspect entities exposed by configured integrations, including media players, sensors, selects, numbers and Web Views.
 - Observe real-time media-player, sensor, select, number and Web View state updates.
-- Open Web View entity URLs in the desktop browser for rapid page iteration without using the Remote.
+- Open Web View entity URLs in a Remote-sized embedded browser preview window for rapid page iteration without using the Remote.
 - Select between multiple exposed media players.
 - Send media-player commands and Number commands (set value, increment and decrement).
 - Test Number custom step values and transition durations.
@@ -66,7 +66,11 @@ See the [LICENSE](LICENSE) file for details.
 
 Web View entities follow the UC Web View Integration-API definition. The simulator validates the URL and supported options, displays the entity and its state, and handles updated definitions through `entity_available` and state updates through `entity_change`.
 
-Use **Open URL in browser** to preview the page on the development computer. This deliberately opens the integration-provided URL directly in the desktop browser: it does not send a command to the integration driver. The desktop browser preview does not emulate the Remote's embedded browser, Web View authentication/cookies, physical-button handling, or `window.deviceHost` device-state API. Use a Remote check for final browser compatibility.
+Use **Open Web View** to open the integration-provided URL in a separate embedded browser window owned by the simulator. The initial preview window is 480 × 800 pixels in portrait orientation to approximate the Remote's screen dimensions. Only one preview process is launched per entity; clicking the button again while that preview is open does not create duplicates. Closing the preview allows it to be opened again.
+
+The embedded preview uses pywebview (Edge WebView2 on Windows where available) in a separate process so its native browser event loop does not interfere with the simulator's Tkinter interface. Install it with the other dependencies using `python -m pip install -r requirements.txt`. Windows systems need the Microsoft Edge WebView2 Runtime.
+
+The preview loads the entity URL directly; it does not send commands to the integration driver. It does not yet reproduce the Remote's Web View authentication/cookie injection, physical-button handling, or `window.deviceHost` device-state API. Use a Remote check for final browser compatibility.
 
 The simulator never displays or logs Web View passwords, bearer tokens, header values or cookie values. Supported Web View options are validated before an entity is displayed.
 
