@@ -20,9 +20,7 @@ class ButtonEntityTests(unittest.TestCase):
         self.assertEqual(button.state, "AVAILABLE")
 
     def test_name_fallback(self):
-        button = ButtonEntity.from_definition(
-            {"entity_id": "button.other", "name": {"fr": "Autre"}}
-        )
+        button = ButtonEntity.from_definition({"entity_id": "button.other", "name": {"fr": "Autre"}})
         self.assertEqual(button.name, "Autre")
 
     def test_invalid_definitions(self):
