@@ -40,7 +40,8 @@ class RemoteEntityTests(unittest.TestCase):
 
     def test_remote_without_optional_features_is_valid(self):
         remote = RemoteEntity.from_definition(self.definition | {"features": []})
-        self.assertEqual(remote.features, ())
+        self.assertEqual(remote.features, ("send_cmd",))
+        self.assertTrue(remote.supports_send_cmd)
         self.assertEqual(remote.simple_commands[-1], "MENU")
 
     def test_power_features_and_state(self):
