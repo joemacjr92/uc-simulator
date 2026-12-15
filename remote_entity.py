@@ -9,7 +9,6 @@ from typing import Any
 REMOTE_STATES = {"ON", "OFF", "UNAVAILABLE", "UNKNOWN"}
 REMOTE_FEATURES = {"send_cmd", "on_off", "toggle"}
 RESERVED_COMMANDS = {"on", "off", "toggle", "send_cmd", "send_cmd_sequence"}
-MAX_COMMAND_LENGTH = 20
 MAX_REPEAT = 100
 MAX_DELAY_MS = 10_000
 
@@ -29,13 +28,15 @@ def _localized_name(name: Any) -> str | None:
 
 
 def _validate_command(command: Any) -> str:
-    """Validate a simple/free-text Remote command name against UC constraints."""
-    if not isinstance(command, str) or not command:
+    """Validate a command value while preserving its exact integration-defined text."""
+    if not isinstance(command, str) or not command.strip():
         raise ValueError("Remote command must be a non-empty string")
-    if len(command) > MAX_COMMAND_LENGTH:
-        raise ValueError(f"Remote command must be at most {MAX_COMMAND_LENGTH} characters")
-    if any(character.isspace() for character in command):
-        raise ValueError("Remote command must not contain whitespace")
+    return command
+
+
+def _validate_simple_command(command: Any) -> str:
+    """Validate an advertised simple-command identifier."""
+    command = _validate_command(command)
     if command.lower() in RESERVED_COMMANDS:
         raise ValueError(f"'{command}' is a reserved Remote command")
     return command
@@ -84,7 +85,7 @@ class RemoteEntity:
             commands = []
         if not isinstance(commands, list):
             raise ValueError("Remote simple_commands must be a list")
-        normalized_commands = tuple(_validate_command(command) for command in commands)
+        normalized_commands = tuple(_validate_simple_command(command) for command in commands)
         if len(set(normalized_commands)) != len(normalized_commands):
             raise ValueError("Remote simple_commands must not contain duplicates")
 
