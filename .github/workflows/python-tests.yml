@@ -2,7 +2,7 @@ name: Python tests
 
 on:
   push:
-    branches: [feature/number-entity-support]
+    branches: [feature/number-entity-support, main]
     paths:
       - 'test_driver.py'
       - 'button_entity.py'
