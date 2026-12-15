@@ -1345,7 +1345,12 @@ class RemoteInterface(tk.Tk):
             text=f"Class: {switch.device_class or 'generic'} | Features: {', '.join(switch.features)} "
             f"| Readable: {switch.readable}"
         )
-        widgets["toggle"].configure(state="normal" if switch.supports_toggle else "disabled")
+        unavailable = switch.state == "UNAVAILABLE"
+        widgets["on"].configure(state="disabled" if unavailable else "normal")
+        widgets["off"].configure(state="disabled" if unavailable else "normal")
+        widgets["toggle"].configure(
+            state="disabled" if unavailable or not switch.supports_toggle else "normal"
+        )
         self.update()
 
     def switch_command(self, entity_id: str, cmd_id: str) -> None:
@@ -1356,6 +1361,9 @@ class RemoteInterface(tk.Tk):
         switch = self._worker._switches.get(entity_id)
         if switch is None:
             _LOG.error("Switch entity %s is not available", entity_id)
+            return
+        if switch.state == "UNAVAILABLE":
+            _LOG.warning("Switch entity %s is unavailable; ignoring command", entity_id)
             return
         try:
             command = build_switch_command(entity_id, cmd_id, supports_toggle=switch.supports_toggle)
@@ -1491,12 +1499,16 @@ class RemoteInterface(tk.Tk):
         widgets["display_mode"]["values"] = display_values
         if widgets["display_mode"].get() not in display_values:
             widgets["display_mode"].set("Auto")
+        unavailable = number.state == "UNAVAILABLE"
         widgets["slider"].configure(
             from_=number.minimum if number.minimum is not None else 0,
             to=number.maximum if number.maximum is not None else 100,
             resolution=number.step,
-            state="normal" if bounded and number.state == "ON" else "disabled",
+            state="disabled" if unavailable or not bounded or number.state != "ON" else "normal",
         )
+        widgets["entry"].configure(state="disabled" if unavailable else "normal")
+        for control in ("decrement", "set", "increment"):
+            widgets[control].configure(state="disabled" if unavailable else "normal")
         if number.value is not None and widgets["slider"].focus_get() is not widgets["slider"]:
             widgets["slider"].set(number.value)
 
@@ -1510,7 +1522,9 @@ class RemoteInterface(tk.Tk):
             widgets["pending_after_id"] = None
         widgets["decrement"].configure(text=f"- {number.step:g}")
         widgets["increment"].configure(text=f"+ {number.step:g}")
-        widgets["duration_entry"].configure(state="normal" if number.supports_transition else "disabled")
+        widgets["duration_entry"].configure(
+            state="normal" if number.supports_transition and not unavailable else "disabled"
+        )
         if not number.supports_transition:
             widgets["duration"].set("")
         if pending_confirmed or widgets["entry"].focus_get() is not widgets["entry"]:
@@ -1599,6 +1613,9 @@ class RemoteInterface(tk.Tk):
         widgets = self._numbers.get(entity_id)
         if number is None or widgets is None:
             _LOG.error("Number entity %s is not available", entity_id)
+            return
+        if number.state == "UNAVAILABLE":
+            _LOG.warning("Number entity %s is unavailable; ignoring command", entity_id)
             return
 
         try:
