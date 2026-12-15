@@ -6,7 +6,8 @@ on:
     paths:
       - 'test_driver.py'
       - 'button_entity.py'
-      - 'number_entity.py'\n      - 'remote_entity.py'
+      - 'number_entity.py'
+      - 'remote_entity.py'
       - 'switch_entity.py'
       - 'tests/**'
       - '.github/workflows/python-code-format.yml'
