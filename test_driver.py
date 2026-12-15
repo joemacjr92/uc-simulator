@@ -1207,6 +1207,7 @@ class RemoteInterface(tk.Tk):
                 "repeat": repeat_entry,
                 "delay": delay_entry,
                 "hold": hold_entry,
+                "sequence_button": sequence_button,
             }
             self._remotes[entity_id] = widgets
 
@@ -1227,6 +1228,10 @@ class RemoteInterface(tk.Tk):
                 callback = lambda eid=entity_id, cmd=command: self.remote_command(eid, cmd)
             button = ttk.Button(widgets["commands"], text=command, command=callback)
             button.grid(row=index // 4, column=index % 4, sticky="we", padx=1, pady=1)
+            button.configure(state="disabled" if remote.state == "UNAVAILABLE" else "normal")
+        widgets["sequence_button"].configure(
+            state="disabled" if remote.state == "UNAVAILABLE" else "normal"
+        )
         self.update()
 
     def remote_command(self, entity_id: str, command_name: str) -> None:
