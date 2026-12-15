@@ -32,15 +32,15 @@ Number entity support follows the UC Number specification, including:
 - Validation of entity definitions, state updates and command parameters.
 - Updated Number definitions through the `entity_available` event.
 
-Remote entity support follows the UC Remote specification, including:
+Remote entity support models the behavior needed to test real UC integrations, including:
 
 - Default `send_cmd` support and optional `on_off` / `toggle` features.
 - Definition-driven buttons for the advertised `simple_commands`.
+- Exact preservation of integration-defined command strings, including spaces and names longer than 20 characters. This intentionally accommodates existing integrations accepted by the physical Remote, even where they exceed documented naming restrictions.
 - Optional physical button mapping and default user-interface metadata.
-- `send_cmd` command payloads with optional repeat, delay and hold parameters.
-- `send_cmd_sequence` payloads with optional repeat, delay and hold parameters.
+- `send_cmd` and `send_cmd_sequence` payloads with optional repeat, delay and hold parameters.
 - Initial discovery, dynamic `entity_available` updates, subscriptions and state changes.
-- Validation of command names, parameter ranges, definitions and Remote states.
+- Validation of non-empty command values, reserved simple-command identifiers, duplicate names, parameter ranges, definitions and Remote states.
 
 Run your integration driver first, then start the simulator:
 
