@@ -34,6 +34,12 @@ import aiohttp
 
 from button_entity import ButtonEntity, build_button_command
 from number_entity import NumberEntity, build_number_command
+from remote_entity import (
+    RemoteEntity,
+    build_remote_power_command,
+    build_remote_send_command,
+    build_remote_sequence_command,
+)
 from switch_entity import SwitchEntity, build_switch_command
 
 sys.path.insert(1, "src")
@@ -779,6 +785,7 @@ class RemoteInterface(tk.Tk):
         self._buttons: dict[str, dict[str, Any]] = {}
         self._numbers: dict[str, dict[str, Any]] = {}
         self._switches: dict[str, dict[str, Any]] = {}
+        self._remotes: dict[str, dict[str, Any]] = {}
         self._info_label = ttk.Label(self._left_frame, text="")
         self._info_label.grid(row=self._row, column=0, columnspan=3)
         self._row += 1
@@ -1153,6 +1160,145 @@ class RemoteInterface(tk.Tk):
             self.update()
         except Exception as ex:
             _LOG.exception("Button command error %s", ex)
+
+    def set_remote(self, entity_id: str, remote: RemoteEntity) -> None:
+        """Create or refresh controls for a protocol-faithful UC Remote entity."""
+        widgets = self._remotes.get(entity_id)
+        if widgets is None:
+            name_label = ttk.Label(self._left_frame, text=remote.name, justify="left", anchor="w")
+            name_label.grid(row=self._row, column=0, columnspan=2, sticky="we")
+            state_label = ttk.Label(self._left_frame, text=remote.state, justify="left", anchor="w")
+            state_label.grid(row=self._row, column=2, columnspan=2, sticky="we")
+            self._row += 1
+
+            commands_frame = ttk.Frame(self._left_frame)
+            commands_frame.grid(row=self._row, column=0, columnspan=4, sticky="we")
+            self._row += 1
+
+            sequence_label = ttk.Label(self._left_frame, text="Sequence (comma separated)")
+            sequence_label.grid(row=self._row, column=0, sticky="w")
+            sequence_entry = ttk.Entry(self._left_frame)
+            sequence_entry.grid(row=self._row, column=1, columnspan=3, sticky="we")
+            self._row += 1
+
+            repeat_entry = ttk.Entry(self._left_frame, width=6)
+            delay_entry = ttk.Entry(self._left_frame, width=6)
+            hold_entry = ttk.Entry(self._left_frame, width=6)
+            ttk.Label(self._left_frame, text="Repeat").grid(row=self._row, column=0, sticky="w")
+            repeat_entry.grid(row=self._row, column=1, sticky="we")
+            ttk.Label(self._left_frame, text="Delay ms").grid(row=self._row, column=2, sticky="w")
+            delay_entry.grid(row=self._row, column=3, sticky="we")
+            self._row += 1
+            ttk.Label(self._left_frame, text="Hold ms").grid(row=self._row, column=0, sticky="w")
+            hold_entry.grid(row=self._row, column=1, sticky="we")
+            sequence_button = ttk.Button(
+                self._left_frame,
+                text="Send sequence",
+                command=lambda eid=entity_id: self.remote_sequence_command(eid),
+            )
+            sequence_button.grid(row=self._row, column=2, columnspan=2, sticky="we")
+            self._row += 1
+
+            widgets = {
+                "name": name_label,
+                "state": state_label,
+                "commands": commands_frame,
+                "sequence": sequence_entry,
+                "repeat": repeat_entry,
+                "delay": delay_entry,
+                "hold": hold_entry,
+            }
+            self._remotes[entity_id] = widgets
+
+        widgets["name"].configure(text=remote.name)
+        widgets["state"].configure(text=remote.state)
+        for child in widgets["commands"].winfo_children():
+            child.destroy()
+
+        commands = list(remote.simple_commands)
+        if remote.supports_power:
+            commands.extend(["on", "off"])
+        if remote.supports_toggle:
+            commands.append("toggle")
+        for index, command in enumerate(commands):
+            if command in {"on", "off", "toggle"}:
+                callback = lambda eid=entity_id, cmd=command: self.remote_power_command(eid, cmd)
+            else:
+                callback = lambda eid=entity_id, cmd=command: self.remote_command(eid, cmd)
+            button = ttk.Button(widgets["commands"], text=command, command=callback)
+            button.grid(row=index // 4, column=index % 4, sticky="we", padx=1, pady=1)
+        self.update()
+
+    def remote_command(self, entity_id: str, command_name: str) -> None:
+        """Send one advertised simple command through remote.send_cmd."""
+        if self._worker is None:
+            _LOG.error("Remote command requested without a worker")
+            return
+        remote = self._worker._remotes.get(entity_id)
+        if remote is None:
+            _LOG.error("Remote entity %s is not available", entity_id)
+            return
+        try:
+            if command_name not in remote.simple_commands:
+                raise ValueError(f"Remote command '{command_name}' is not advertised")
+            command = build_remote_send_command(entity_id, command_name)
+            asyncio.run_coroutine_threadsafe(self.send_command(command), self._worker._loop)
+        except ValueError as ex:
+            self._info_label["text"] = str(ex)
+            self.update()
+        except Exception as ex:
+            _LOG.exception("Remote command error %s", ex)
+
+    def remote_power_command(self, entity_id: str, command_name: str) -> None:
+        """Send an optional Remote power command when its feature is advertised."""
+        if self._worker is None:
+            _LOG.error("Remote power command requested without a worker")
+            return
+        remote = self._worker._remotes.get(entity_id)
+        if remote is None:
+            _LOG.error("Remote entity %s is not available", entity_id)
+            return
+        try:
+            command = build_remote_power_command(entity_id, command_name, remote.features)
+            asyncio.run_coroutine_threadsafe(self.send_command(command), self._worker._loop)
+        except ValueError as ex:
+            self._info_label["text"] = str(ex)
+            self.update()
+        except Exception as ex:
+            _LOG.exception("Remote power command error %s", ex)
+
+    def remote_sequence_command(self, entity_id: str) -> None:
+        """Send a comma-separated sequence with optional repeat, delay and hold values."""
+        if self._worker is None:
+            _LOG.error("Remote sequence requested without a worker")
+            return
+        remote = self._worker._remotes.get(entity_id)
+        widgets = self._remotes.get(entity_id)
+        if remote is None or widgets is None:
+            _LOG.error("Remote entity %s is not available", entity_id)
+            return
+        try:
+            sequence = [part.strip() for part in widgets["sequence"].get().split(",") if part.strip()]
+            if not sequence:
+                raise ValueError("Enter at least one command in the sequence")
+
+            def optional_integer(field: str) -> int | None:
+                value = widgets[field].get().strip()
+                return int(value) if value else None
+
+            command = build_remote_sequence_command(
+                entity_id,
+                sequence,
+                repeat=optional_integer("repeat"),
+                delay=optional_integer("delay"),
+                hold=optional_integer("hold"),
+            )
+            asyncio.run_coroutine_threadsafe(self.send_command(command), self._worker._loop)
+        except (ValueError, TypeError) as ex:
+            self._info_label["text"] = str(ex)
+            self.update()
+        except Exception as ex:
+            _LOG.exception("Remote sequence command error %s", ex)
 
     def set_switch(self, entity_id: str, switch: SwitchEntity) -> None:
         """Create or refresh the simulator controls for a switch entity."""
@@ -2071,6 +2217,7 @@ class WorkerThread(threading.Thread):
         self._buttons: dict[str, ButtonEntity] = {}
         self._numbers: dict[str, NumberEntity] = {}
         self._switches: dict[str, SwitchEntity] = {}
+        self._remotes: dict[str, RemoteEntity] = {}
         self._entities: list[dict[str, Any]] = []
         self._attributes: dict[str, dict[str, Any]] = {}
         # self.start()
@@ -2217,6 +2364,14 @@ class WorkerThread(threading.Thread):
             )
             return
 
+        if updated_data.get("entity_type", "") == "remote" and entity_id in self._remotes:
+            remote = self._remotes[entity_id]
+            remote.update_attributes(attributes)
+            self._interface._ui_queue.put(
+                lambda eid=entity_id, current=remote: self._interface.set_remote(eid, current)
+            )
+            return
+
         if updated_data.get("entity_type", "") == "number" and entity_id in self._numbers:
             number = self._numbers[entity_id]
             number.update_attributes(attributes)
@@ -2312,6 +2467,29 @@ class WorkerThread(threading.Thread):
                         break
             self._interface._ui_queue.put(
                 lambda eid=entity_id, current=button: self._interface.set_button(eid, current)
+            )
+            if is_new and self._ws is not None:
+                await self._ws.subscribe_entities(self._entity_ids)
+            return
+
+        if entity_type == "remote" and entity.get("entity_id"):
+            entity_id = entity["entity_id"]
+            remote = self._remotes.get(entity_id)
+            is_new = remote is None
+            if is_new:
+                remote = RemoteEntity.from_definition(entity)
+                self._remotes[entity_id] = remote
+                self._entities.append(entity)
+                if entity_id not in self._entity_ids:
+                    self._entity_ids.append(entity_id)
+            else:
+                remote.update_definition(entity)
+                for index, existing in enumerate(self._entities):
+                    if existing.get("entity_id") == entity_id:
+                        self._entities[index] = entity
+                        break
+            self._interface._ui_queue.put(
+                lambda eid=entity_id, current=remote: self._interface.set_remote(eid, current)
             )
             if is_new and self._ws is not None:
                 await self._ws.subscribe_entities(self._entity_ids)
@@ -2439,6 +2617,13 @@ class WorkerThread(threading.Thread):
                     button = self._buttons[entity_id]
                     self._interface._ui_queue.put(
                         lambda eid=entity_id, current=button: self._interface.set_button(eid, current)
+                    )
+
+                if entity.get("entity_type", "") == "remote":
+                    self._remotes[entity_id] = RemoteEntity.from_definition(entity)
+                    remote = self._remotes[entity_id]
+                    self._interface._ui_queue.put(
+                        lambda eid=entity_id, current=remote: self._interface.set_remote(eid, current)
                     )
 
                 if entity.get("entity_type", "") == "switch":
