@@ -82,6 +82,8 @@ class SwitchEntity:
     def update_definition(self, definition: dict[str, Any]) -> None:
         """Refresh static metadata while preserving the current runtime state."""
         updated = self.from_definition(definition)
+        if updated.entity_id != self.entity_id:
+            raise ValueError("Updated switch definition must retain its entity_id")
         self.name = updated.name
         self.device_class = updated.device_class
         self.features = updated.features
