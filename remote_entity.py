@@ -7,7 +7,7 @@ from typing import Any
 
 
 REMOTE_STATES = {"ON", "OFF", "UNAVAILABLE", "UNKNOWN"}
-REMOTE_FEATURES = {"on_off", "toggle"}
+REMOTE_FEATURES = {"send_cmd", "on_off", "toggle"}
 RESERVED_COMMANDS = {"on", "off", "toggle", "send_cmd", "send_cmd_sequence"}
 MAX_COMMAND_LENGTH = 20
 MAX_REPEAT = 100
