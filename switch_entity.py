@@ -49,9 +49,7 @@ class SwitchEntity:
 
         name = _localized_name(definition.get("name")) or entity_id
         device_class = definition.get("device_class")
-        if device_class is not None and (
-            not isinstance(device_class, str) or device_class not in _DEVICE_CLASSES
-        ):
+        if device_class is not None and (not isinstance(device_class, str) or device_class not in _DEVICE_CLASSES):
             raise ValueError(f"Unsupported switch device class: {device_class}")
 
         features = definition.get("features", [])
