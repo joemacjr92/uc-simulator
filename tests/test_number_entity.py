@@ -82,9 +82,7 @@ class NumberEntityTests(unittest.TestCase):
                 self.assertEqual(entity.unit, unit)
 
     def test_minimum_supported_step_and_precision(self):
-        entity = NumberEntity.from_definition(
-            self.definition | {"options": {"min": 0, "max": 1, "step": 0.000001}}
-        )
+        entity = NumberEntity.from_definition(self.definition | {"options": {"min": 0, "max": 1, "step": 0.000001}})
         entity.update_attributes({"value": 0.123456})
         self.assertEqual(entity.format_value(), "0.123456")
 
@@ -123,9 +121,7 @@ class NumberEntityTests(unittest.TestCase):
             self.definition | {"options": {"min": None, "max": 10, "display_mode": "slider"}}
         )
         self.assertEqual(forced_slider.effective_display_mode, "stepper")
-        many_positions = NumberEntity.from_definition(
-            self.definition | {"options": {"min": 0, "max": 1000, "step": 1}}
-        )
+        many_positions = NumberEntity.from_definition(self.definition | {"options": {"min": 0, "max": 1000, "step": 1}})
         self.assertEqual(many_positions.effective_display_mode, "stepper")
 
     def test_invalid_definition_is_rejected(self):
@@ -193,9 +189,7 @@ class NumberEntityTests(unittest.TestCase):
         self.assertEqual(entity.state, "ON")
 
     def test_write_only_entity_can_update_local_value_after_successful_command(self):
-        entity = NumberEntity.from_definition(
-            self.definition | {"options": {"min": -10, "max": 10, "readable": False}}
-        )
+        entity = NumberEntity.from_definition(self.definition | {"options": {"min": -10, "max": 10, "readable": False}})
         entity.set_local_value(5.5)
         self.assertEqual(entity.value, 5.5)
         with self.assertRaises(ValueError):
@@ -250,9 +244,7 @@ class NumberEntityTests(unittest.TestCase):
     def test_set_value_preserves_quarter_step_precision(self):
         for value in (2.25, 2.5, 2.75):
             with self.subTest(value=value):
-                command = build_number_command(
-                    "black-floor-speed", "set_value", value=value, minimum=0.25, maximum=8.0
-                )
+                command = build_number_command("black-floor-speed", "set_value", value=value, minimum=0.25, maximum=8.0)
                 self.assertEqual(command["params"]["value"], value)
 
     def test_set_value_requires_value_and_respects_limits(self):
@@ -264,9 +256,7 @@ class NumberEntityTests(unittest.TestCase):
             build_number_command("amp-1_bass", "set_value", value=10.5, maximum=10)
 
     def test_transition_duration_is_only_sent_when_supported(self):
-        command = build_number_command(
-            "lamp-intensity", "set_value", value=80, duration=2000, supports_transition=True
-        )
+        command = build_number_command("lamp-intensity", "set_value", value=80, duration=2000, supports_transition=True)
         self.assertEqual(command["params"], {"value": 80.0, "duration": 2000})
         with self.assertRaises(ValueError):
             build_number_command("amp-1_bass", "set_value", value=1, duration=1000)
