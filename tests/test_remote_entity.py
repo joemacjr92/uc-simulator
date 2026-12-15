@@ -54,8 +54,10 @@ class RemoteEntityTests(unittest.TestCase):
         self.assertEqual(remote.state, "ON")
         remote.update_attributes({"state": "off"})
         self.assertEqual(remote.state, "OFF")
-        self.assertEqual(build_remote_power_command(remote.entity_id, "on", remote.features),
-                         {"cmd_id": "on", "entity_id": "remote.symphony", "entity_type": "remote"})
+        self.assertEqual(
+            build_remote_power_command(remote.entity_id, "on", remote.features),
+            {"cmd_id": "on", "entity_id": "remote.symphony", "entity_type": "remote"},
+        )
         self.assertEqual(build_remote_power_command(remote.entity_id, "toggle", remote.features)["cmd_id"], "toggle")
 
     def test_invalid_definitions(self):
