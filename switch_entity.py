@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-
 _SWITCH_STATES = {"ON", "OFF", "UNAVAILABLE", "UNKNOWN"}
 _DEVICE_CLASSES = {"outlet", "switch"}
 
