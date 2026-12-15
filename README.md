@@ -32,8 +32,6 @@ Number entity support follows the UC Number specification, including:
 - Validation of entity definitions, state updates and command parameters.
 - Updated Number definitions through the `entity_available` event.
 
-- Updated Number definitions through the `entity_available` event.
-
 Remote entity support follows the UC Remote specification, including:
 
 - Default `send_cmd` support and optional `on_off` / `toggle` features.
