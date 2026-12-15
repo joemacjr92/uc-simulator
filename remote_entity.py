@@ -97,7 +97,12 @@ class RemoteEntity:
         if unknown_features:
             raise ValueError(f"Unsupported Remote features: {', '.join(sorted(unknown_features))}")
 
-        state = definition.get("attributes", {}).get("state", definition.get("state", "UNKNOWN"))
+        attributes = definition.get("attributes", {})
+        if attributes is None:
+            attributes = {}
+        if not isinstance(attributes, dict):
+            raise ValueError("Remote entity attributes must be an object")
+        state = attributes.get("state", definition.get("state", "UNKNOWN"))
         if not isinstance(state, str) or state.upper() not in REMOTE_STATES:
             raise ValueError(f"Unsupported Remote state: {state}")
 
@@ -144,6 +149,10 @@ class RemoteEntity:
         self.button_mapping = updated.button_mapping
         self.user_interface = updated.user_interface
         attributes = definition.get("attributes", {})
+        if attributes is None:
+            attributes = {}
+        if not isinstance(attributes, dict):
+            raise ValueError("Remote entity attributes must be an object")
         if "state" in attributes or "state" in definition:
             self.state = updated.state
 
