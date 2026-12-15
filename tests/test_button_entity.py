@@ -59,6 +59,12 @@ class ButtonEntityTests(unittest.TestCase):
         self.assertEqual(button.name, "Compare VP")
         self.assertEqual(button.state, "UNAVAILABLE")
 
+    def test_definition_update_rejects_entity_id_change(self):
+        button = ButtonEntity.from_definition(self.definition)
+        with self.assertRaisesRegex(ValueError, "retain its entity_id"):
+            button.update_definition(self.definition | {"entity_id": "button.other"})
+        self.assertEqual(button.entity_id, "button.compare")
+
     def test_push_command(self):
         self.assertEqual(
             build_button_command("button.compare"),
