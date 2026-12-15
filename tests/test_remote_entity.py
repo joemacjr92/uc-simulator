@@ -44,6 +44,12 @@ class RemoteEntityTests(unittest.TestCase):
         self.assertTrue(remote.supports_send_cmd)
         self.assertEqual(remote.simple_commands[-1], "MENU")
 
+    def test_simple_commands_preserve_human_readable_identifiers(self):
+        commands = ["Mute Toggle", "Mode Dolby Sur", "Seat Shaker Mute Toggle"]
+        definition = self.definition | {"options": {"simple_commands": commands}}
+        remote = RemoteEntity.from_definition(definition)
+        self.assertEqual(remote.simple_commands, tuple(commands))
+
     def test_power_features_and_state(self):
         definition = self.definition | {
             "features": ["on_off", "toggle"],
@@ -67,8 +73,6 @@ class RemoteEntityTests(unittest.TestCase):
             self.definition | {"entity_type": "button"},
             self.definition | {"features": ["power"]},
             self.definition | {"options": {"simple_commands": "UP"}},
-            self.definition | {"options": {"simple_commands": ["HAS SPACE"]}},
-            self.definition | {"options": {"simple_commands": ["X" * 21]}},
             self.definition | {"options": {"simple_commands": ["send_cmd"]}},
             self.definition | {"options": {"simple_commands": ["UP", "UP"]}},
             self.definition | {"attributes": {"state": "IDLE"}},
@@ -118,6 +122,18 @@ class RemoteEntityTests(unittest.TestCase):
             {"command": "VOLUME_DOWN", "repeat": 5, "delay": 100, "hold": 250},
         )
 
+    def test_send_and_sequence_payloads_preserve_human_readable_commands(self):
+        command = "Seat Shaker Mute Toggle"
+        self.assertEqual(
+            build_remote_send_command("remote.htp1", command)["params"]["command"],
+            command,
+        )
+        sequence = ["Mute Toggle", "Mode Dolby Sur"]
+        self.assertEqual(
+            build_remote_sequence_command("remote.htp1", sequence)["params"]["sequence"],
+            sequence,
+        )
+
     def test_sequence_payload(self):
         self.assertEqual(
             build_remote_sequence_command("remote.symphony", ["MENU_OPEN", "DOWN", "OK"], delay=200),
@@ -130,7 +146,7 @@ class RemoteEntityTests(unittest.TestCase):
         )
 
     def test_invalid_command_parameters(self):
-        for command in ("", "HAS SPACE", "X" * 21, "send_cmd", None):
+        for command in ("", "   ", None):
             with self.subTest(command=command):
                 with self.assertRaises(ValueError):
                     build_remote_send_command("remote.symphony", command)
@@ -141,7 +157,7 @@ class RemoteEntityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_remote_sequence_command("remote.symphony", [])
         with self.assertRaises(ValueError):
-            build_remote_sequence_command("remote.symphony", ["UP", "HAS SPACE"])
+            build_remote_sequence_command("remote.symphony", ["UP", ""])
 
     def test_power_command_requires_advertised_feature(self):
         with self.assertRaises(ValueError):
