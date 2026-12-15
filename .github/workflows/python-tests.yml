@@ -1,0 +1,45 @@
+name: Python tests
+
+on:
+  push:
+    branches: [feature/number-entity-support, main]
+    paths:
+      - 'test_driver.py'
+      - 'button_entity.py'
+      - 'number_entity.py'
+      - 'remote_entity.py'
+      - 'switch_entity.py'
+      - 'tests/**'
+      - '.github/workflows/python-tests.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'test_driver.py'
+      - 'button_entity.py'
+      - 'number_entity.py'
+      - 'remote_entity.py'
+      - 'switch_entity.py'
+      - 'tests/**'
+      - '.github/workflows/python-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit tests and syntax
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Check Python syntax
+        run: python -m py_compile test_driver.py button_entity.py number_entity.py remote_entity.py switch_entity.py tests/test_button_entity.py tests/test_number_entity.py tests/test_remote_entity.py tests/test_switch_entity.py
