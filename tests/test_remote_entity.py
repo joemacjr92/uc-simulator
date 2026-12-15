@@ -19,8 +19,15 @@ class RemoteEntityTests(unittest.TestCase):
             "features": ["send_cmd"],
             "options": {
                 "simple_commands": [
-                    "MENU_OPEN", "MENU_CLOSE", "UP", "DOWN", "LEFT",
-                    "RIGHT", "OK", "BACK", "MENU",
+                    "MENU_OPEN",
+                    "MENU_CLOSE",
+                    "UP",
+                    "DOWN",
+                    "LEFT",
+                    "RIGHT",
+                    "OK",
+                    "BACK",
+                    "MENU",
                 ],
                 "button_mapping": [{"button": "DPAD_UP", "short_press": {"cmd_id": "UP"}}],
                 "user_interface": {"pages": [{"page_id": "osd", "name": "OSD", "items": []}]},
