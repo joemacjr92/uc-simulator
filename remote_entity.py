@@ -218,6 +218,10 @@ def build_remote_power_command(entity_id: str, command: str, features: tuple[str
     """Build a validated on/off/toggle payload only when the feature is advertised."""
     if not isinstance(entity_id, str) or not entity_id.strip():
         raise ValueError("Remote power command requires a non-empty entity_id")
+    if not isinstance(command, str):
+        raise ValueError("Remote power command must be text")
+    if not isinstance(features, (list, tuple)) or any(not isinstance(feature, str) for feature in features):
+        raise ValueError("Remote features must be a list or tuple of strings")
     if command in {"on", "off"} and "on_off" in features:
         pass
     elif command == "toggle" and "toggle" in features:
