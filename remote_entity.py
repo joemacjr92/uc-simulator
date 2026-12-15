@@ -122,11 +122,16 @@ class RemoteEntity:
             entity_id=entity_id,
             name=_localized_name(definition.get("name")) or entity_id,
             simple_commands=normalized_commands,
-            features=tuple(dict.fromkeys(features)),
+            features=tuple(dict.fromkeys(["send_cmd", *features])),
             state=state.upper(),
             button_mapping=tuple(button_mapping),
             user_interface=user_interface,
         )
+
+    @property
+    def supports_send_cmd(self) -> bool:
+        """The send_cmd feature is always available on a Remote entity."""
+        return True
 
     @property
     def supports_power(self) -> bool:
