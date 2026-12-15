@@ -49,6 +49,8 @@ class ButtonEntity:
     def update_definition(self, definition: dict[str, Any]) -> None:
         """Refresh static metadata while preserving runtime state."""
         updated = self.from_definition(definition)
+        if updated.entity_id != self.entity_id:
+            raise ValueError("Updated button definition must retain its entity_id")
         self.name = updated.name
 
     def update_attributes(self, attributes: dict[str, Any]) -> None:
