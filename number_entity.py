@@ -63,9 +63,7 @@ class NumberEntity:
             raise ValueError("Number entity options must be an object")
 
         device_class = entity.get("device_class")
-        if device_class is not None and (
-            not isinstance(device_class, str) or device_class not in DEVICE_CLASS_UNITS
-        ):
+        if device_class is not None and (not isinstance(device_class, str) or device_class not in DEVICE_CLASS_UNITS):
             raise ValueError(f"Unsupported number device class: {device_class}")
 
         minimum = _optional_number(options.get("min", 0), "min")
