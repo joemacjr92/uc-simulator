@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'test_driver.py'
-      - 'button_entity.py'\n      - 'number_entity.py'
+      - 'button_entity.py'\n      - 'number_entity.py'\n      - 'remote_entity.py'
       - 'switch_entity.py'
       - 'tests/**'
       - '.github/workflows/python-code-format.yml'
@@ -32,7 +32,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Check Python syntax
-        run: python -m py_compile test_driver.py button_entity.py number_entity.py switch_entity.py tests/test_button_entity.py tests/test_number_entity.py tests/test_switch_entity.py
+        run: python -m py_compile test_driver.py button_entity.py number_entity.py remote_entity.py switch_entity.py tests/test_button_entity.py tests/test_number_entity.py tests/test_remote_entity.py tests/test_switch_entity.py
 
       - name: Check formatting
-        run: python -m black button_entity.py number_entity.py switch_entity.py tests/test_button_entity.py tests/test_number_entity.py tests/test_switch_entity.py --check --diff --line-length 120
+        run: python -m black button_entity.py number_entity.py remote_entity.py switch_entity.py tests/test_button_entity.py tests/test_number_entity.py tests/test_remote_entity.py tests/test_switch_entity.py --check --diff --line-length 120
