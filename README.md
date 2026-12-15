@@ -12,7 +12,9 @@ This project simulates the Unfolded Circle Remote's WebSocket communication with
 - Test Remote simple commands, optional power commands, and command sequences.
 - Browse and search media with pagination.
 
-Button entity support follows the UC Button specification, including stateless `push` commands, initial discovery, dynamic availability, and common availability states.\n\nSwitch entity support follows the UC Switch specification, including:
+Button entity support follows the UC Button specification, including stateless `push` commands, initial discovery, dynamic availability, and common availability states.
+
+Switch entity support follows the UC Switch specification, including:
 
 - The default `on_off` feature and optional `toggle` feature.
 - Readable and write-only switches, supported device classes and common unavailable/unknown states.
