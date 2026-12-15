@@ -3,12 +3,13 @@
 This project simulates the Unfolded Circle Remote's WebSocket communication with integration drivers. It lets you:
 
 - Launch the integration setup flow and enter configuration values.
-- Inspect entities exposed by configured integrations, including media players, buttons, sensors, selects, switches and numbers.
-- Observe real-time media-player, button, sensor, select, switch and number updates.
-- Send Button commands (push) and Switch commands (on, off and advertised toggle).
+- Inspect entities exposed by configured integrations, including media players, buttons, sensors, selects, switches, numbers and remotes.
+- Observe real-time media-player, button, sensor, select, switch, number and remote updates.
+- Send Button commands (push), Switch commands (on, off and advertised toggle), and Remote commands.
 - Select between multiple exposed media players.
 - Send media-player commands and Number commands (set value, increment and decrement).
 - Test Number custom step values and transition durations.
+- Test Remote simple commands, optional power commands, and command sequences.
 - Browse and search media with pagination.
 
 Button entity support follows the UC Button specification, including stateless `push` commands, initial discovery, dynamic availability, and common availability states.\n\nSwitch entity support follows the UC Switch specification, including:
@@ -28,6 +29,18 @@ Number entity support follows the UC Number specification, including:
 - Optional transition support and `set_value` duration.
 - Validation of entity definitions, state updates and command parameters.
 - Updated Number definitions through the `entity_available` event.
+
+- Updated Number definitions through the `entity_available` event.
+
+Remote entity support follows the UC Remote specification, including:
+
+- Default `send_cmd` support and optional `on_off` / `toggle` features.
+- Definition-driven buttons for the advertised `simple_commands`.
+- Optional physical button mapping and default user-interface metadata.
+- `send_cmd` command payloads with optional repeat, delay and hold parameters.
+- `send_cmd_sequence` payloads with optional repeat, delay and hold parameters.
+- Initial discovery, dynamic `entity_available` updates, subscriptions and state changes.
+- Validation of command names, parameter ranges, definitions and Remote states.
 
 Run your integration driver first, then start the simulator:
 
