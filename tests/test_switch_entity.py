@@ -36,9 +36,7 @@ class SwitchEntityTests(unittest.TestCase):
             SwitchEntity.from_definition(self.definition | {"options": {"readable": "false"}})
 
     def test_write_only_switch(self):
-        entity = SwitchEntity.from_definition(
-            self.definition | {"options": {"readable": False}}
-        )
+        entity = SwitchEntity.from_definition(self.definition | {"options": {"readable": False}})
         self.assertFalse(entity.readable)
         entity.update_attributes({"state": "ON"})
         self.assertEqual(entity.state, "UNKNOWN")
