@@ -90,6 +90,12 @@ class SwitchEntityTests(unittest.TestCase):
         self.assertEqual(entity.features, ("on_off",))
         self.assertEqual(entity.state, "ON")
 
+    def test_definition_update_rejects_entity_id_change(self):
+        entity = SwitchEntity.from_definition(self.definition)
+        with self.assertRaisesRegex(ValueError, "retain its entity_id"):
+            entity.update_definition(self.definition | {"entity_id": "outlet-2"})
+        self.assertEqual(entity.entity_id, "outlet-1")
+
     def test_switch_command_payloads(self):
         self.assertEqual(
             build_switch_command("outlet-1", "on"),
