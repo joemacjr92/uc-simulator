@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-
 REMOTE_STATES = {"ON", "OFF", "UNAVAILABLE", "UNKNOWN"}
 REMOTE_FEATURES = {"send_cmd", "on_off", "toggle"}
 RESERVED_COMMANDS = {"on", "off", "toggle", "send_cmd", "send_cmd_sequence"}
