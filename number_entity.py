@@ -1,10 +1,9 @@
 """Number entity model and protocol helpers for the UC simulator."""
 
+import math
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-import math
 from typing import Any
-
 
 MINIMUM_STEP = 0.000001
 MAX_DECIMALS = 6
