@@ -71,8 +71,14 @@ class WebViewEntityTests(unittest.TestCase):
         self.assertEqual(entity.cookie_count, 1)
 
     def test_invalid_urls_are_rejected(self):
-        for url in ("", "example.com", "file:///tmp/page.html", "javascript:alert(1)",
-                    "https://user:password@example.com", "https://example.com:99999"):
+        for url in (
+            "",
+            "example.com",
+            "file:///tmp/page.html",
+            "javascript:alert(1)",
+            "https://user:password@example.com",
+            "https://example.com:99999",
+        ):
             with self.subTest(url=url):
                 with self.assertRaises(ValueError):
                     WebViewEntity.from_definition(self.definition | {"options": {"url": url}})
@@ -85,9 +91,15 @@ class WebViewEntityTests(unittest.TestCase):
 
     def test_invalid_display_options_are_rejected(self):
         invalid_options = [
-            {"zoom": 24}, {"zoom": 401}, {"zoom": True}, {"reload_interval": 1},
-            {"reload_interval": 86401}, {"show_navigation": "true"}, {"device_api": 1},
-            {"background_color": "red"}, {"user_agent": "x" * 257},
+            {"zoom": 24},
+            {"zoom": 401},
+            {"zoom": True},
+            {"reload_interval": 1},
+            {"reload_interval": 86401},
+            {"show_navigation": "true"},
+            {"device_api": 1},
+            {"background_color": "red"},
+            {"user_agent": "x" * 257},
         ]
         for option in invalid_options:
             with self.subTest(option=option):
@@ -98,7 +110,9 @@ class WebViewEntityTests(unittest.TestCase):
 
     def test_authentication_is_validated_without_retaining_credentials(self):
         invalid_auth = [
-            {"type": "unknown"}, {"type": "basic"}, {"type": "bearer"},
+            {"type": "unknown"},
+            {"type": "basic"},
+            {"type": "bearer"},
             {"type": "header", "header_name": "X-Key"},
         ]
         for auth in invalid_auth:
