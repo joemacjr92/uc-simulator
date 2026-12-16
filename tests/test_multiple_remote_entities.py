@@ -6,8 +6,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-# test_driver resolves its default interface address at import time. Keep the
-# test isolated from host networking while importing the simulator UI code.
+# Keep the simulator's module-level interface configuration deterministic.
 os.environ.setdefault("UC_INTEGRATION_INTERFACE", "127.0.0.1")
 
 import test_driver
