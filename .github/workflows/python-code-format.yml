@@ -2,7 +2,7 @@ name: Python lint and formatting
 
 on:
   push:
-    branches: [feature/number-entity-support, main]
+    branches: [feature/number-entity-support, feature-validation, main]
     paths:
       - 'test_driver.py'
       - 'button_entity.py'
@@ -16,7 +16,7 @@ on:
       - 'pyproject.toml'
       - '.github/workflows/python-code-format.yml'
   pull_request:
-    branches: [main]
+    branches: [feature-validation, main]
     paths:
       - 'test_driver.py'
       - 'button_entity.py'
