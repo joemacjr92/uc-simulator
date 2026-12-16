@@ -14,6 +14,9 @@ os.environ.setdefault("UC_INTEGRATION_INTERFACE", "127.0.0.1")
 class FakeSocket:
     """Avoid opening a real network socket during test_driver import."""
 
+    def __init__(self, *_args, **_kwargs):
+        pass
+
     def connect(self, _address):
         pass
 
