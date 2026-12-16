@@ -23,6 +23,8 @@ on:
       - 'number_entity.py'
       - 'remote_entity.py'
       - 'switch_entity.py'
+      - 'webview_entity.py'
+      - 'webview_preview.py'
       - 'tests/**'
       - 'requirements.txt'
       - 'pyproject.toml'
