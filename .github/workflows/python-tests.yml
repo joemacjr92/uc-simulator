@@ -2,23 +2,27 @@ name: Python tests
 
 on:
   push:
-    branches: [feature/number-entity-support, main]
+    branches: [feature/number-entity-support, feature-validation, main]
     paths:
       - 'test_driver.py'
       - 'button_entity.py'
       - 'number_entity.py'
       - 'remote_entity.py'
       - 'switch_entity.py'
+      - 'webview_entity.py'
+      - 'webview_preview.py'
       - 'tests/**'
       - '.github/workflows/python-tests.yml'
   pull_request:
-    branches: [main]
+    branches: [feature-validation, main]
     paths:
       - 'test_driver.py'
       - 'button_entity.py'
       - 'number_entity.py'
       - 'remote_entity.py'
       - 'switch_entity.py'
+      - 'webview_entity.py'
+      - 'webview_preview.py'
       - 'tests/**'
       - '.github/workflows/python-tests.yml'
   workflow_dispatch:
@@ -42,4 +46,4 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Check Python syntax
-        run: python -m py_compile test_driver.py button_entity.py number_entity.py remote_entity.py switch_entity.py tests/test_button_entity.py tests/test_number_entity.py tests/test_remote_entity.py tests/test_switch_entity.py
+        run: python -m py_compile test_driver.py button_entity.py number_entity.py remote_entity.py switch_entity.py webview_entity.py webview_preview.py tests/test_button_entity.py tests/test_webview_entity.py tests/test_number_entity.py tests/test_remote_entity.py tests/test_switch_entity.py
