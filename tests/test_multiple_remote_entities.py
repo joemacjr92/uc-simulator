@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import socket
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -10,7 +11,22 @@ from unittest.mock import patch
 # test isolated from host networking while importing the simulator UI code.
 os.environ.setdefault("UC_INTEGRATION_INTERFACE", "127.0.0.1")
 
-import test_driver
+class FakeSocket:
+    """Avoid opening a real network socket during test_driver import."""
+
+    def connect(self, _address):
+        pass
+
+    def getsockname(self):
+        return ("127.0.0.1", 0)
+
+    def close(self):
+        pass
+
+
+with patch("socket.socket", FakeSocket):
+    import test_driver
+
 from remote_entity import RemoteEntity
 
 
