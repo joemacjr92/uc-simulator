@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
-
 _VALID_STATES = {"ON", "UNAVAILABLE", "UNKNOWN"}
 _VALID_AUTH_TYPES = {"none", "basic", "bearer", "header"}
 _COLOR_PATTERN = re.compile(r"^#[0-9A-Fa-f]{6}$")
