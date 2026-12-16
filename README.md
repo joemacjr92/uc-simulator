@@ -80,4 +80,17 @@ Please read our [contribution guidelines](CONTRIBUTING.md) before opening a pull
 This project is licensed under the [**Mozilla Public License 2.0**](https://choosealicense.com/licenses/mpl-2.0/).
 See the [LICENSE](LICENSE) file for details.
 
+## Web View entity support
+
+Web View entities follow the UC Web View Integration-API definition. The simulator validates the URL and supported options, displays the entity and its state, and handles updated definitions through `entity_available` and state updates through `entity_change`.
+
+Use **Open Web View** to open the integration-provided URL in a separate embedded browser window owned by the simulator. The initial preview window is 480 × 800 pixels in portrait orientation to approximate the Remote's screen dimensions. Only one preview process is launched per entity; clicking the button again while that preview is open does not create duplicates. Closing the preview allows it to be opened again.
+
+The embedded preview uses pywebview (Edge WebView2 on Windows where available) in a separate process so its native browser event loop does not interfere with the simulator's Tkinter interface. Install it with the other dependencies using `python -m pip install -r requirements.txt`. Windows systems need the Microsoft Edge WebView2 Runtime.
+
+The preview loads the entity URL directly; it does not send commands to the integration driver. It does not yet reproduce the Remote's Web View authentication/cookie injection, physical-button handling, or `window.deviceHost` device-state API. Use a Remote check for final browser compatibility.
+
+The simulator never displays or logs Web View passwords, bearer tokens, header values or cookie values. Supported Web View options are validated before an entity is displayed.
+
+For pages that use the Web View `device_api` option, Unfolded Circle also publishes a separate [Device API simulator](https://github.com/unfoldedcircle/core-api/tree/main/tools/device-api-simulator). It provides the `window.deviceHost`, battery, display and standby APIs in a desktop browser. It requires Node.js 18 or newer and can be run with `npm install` followed by `npm run dev` in that tool's directory. The simulator's browser preview does not currently bundle or launch this separate tool automatically.
 
